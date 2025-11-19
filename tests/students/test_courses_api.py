@@ -28,9 +28,9 @@ def student_factory():
 @pytest.mark.django_db
 def test_course_retrieve(client, course_factory):
     course = course_factory()
-    response = client.get(baseUrl + '/courses/1/')
+    response = client.get(baseUrl + '/courses/'+ str(course.id) + '/')
     assert response.status_code == 200
-    assert response.json()['id'] == 1
+    assert response.json()['id'] == course.id
 
 
 @pytest.mark.django_db
@@ -46,7 +46,7 @@ def test_courses_list(client, course_factory):
 @pytest.mark.django_db
 def test_filter_id(client, course_factory):
     courses = course_factory(_quantity=5)
-    response = client.get(baseUrl + '/courses/8/')
+    response = client.get(baseUrl + '/courses/'+str(courses[1].id)+'/')
     assert response.status_code == 200
     assert courses[1].name == response.json()['name']
 
@@ -55,6 +55,7 @@ def test_filter_name(client, course_factory):
     course = course_factory()
     response = client.get(baseUrl + '/courses/?name=' + course.name)
     assert response.status_code == 200
+    assert response.json()[0]['id'] == course.id
 
 @pytest.mark.django_db
 def test_create_course_json(client, name='default'):
@@ -66,8 +67,8 @@ def test_patch_course_json(client, course_factory, name='test_name'):
     course = course_factory()
     response = client.patch(baseUrl+'/courses/' + str(course.id) + '/', data={'name':name})
     assert response.status_code == 200
-    response_2 = client.get(baseUrl+'/courses/?name=' + name + '/')
-    assert response_2.status_code == 200
+    course.refresh_from_db()
+    assert course.name == name
 
 @pytest.mark.django_db
 def test_delete_course(client, course_factory):
